@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 
 load_dotenv()
 
-MY_ID = os.getenv("DISCORD_USER_ID")
+MY_ID = int(os.getenv("DISCORD_USER_ID") or 0)
 
 TOKEN = os.getenv("DISCORD_BOT_TOKEN")
 
@@ -57,7 +57,7 @@ async def on_message(message):
             await message.channel.send("Sorry, I couldn't understand that.")
             return
 
-        calendar_id = os.getenv("GOOGLE_CALENDAR_ID")
+        calendar_id = os.getenv("GOOGLE_CALENDAR_IDS")
         try:
             create_calendar_event(calendar_id, event)
         except Exception as e:

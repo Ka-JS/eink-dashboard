@@ -1,21 +1,24 @@
 # main.py
 import os
-from datetime import datetime, timezone
+from dotenv import load_dotenv
+load_dotenv()
+
+import json
+from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
 from weather import get_weather
 from calendar_api import get_calendar_events
 from render import render_frame
-from dotenv import load_dotenv
 from brief import generate_brief
 
-load_dotenv()
+
 
 timezone_name = os.getenv("TIMEZONE") or "UTC"
 
 tz = ZoneInfo(timezone_name)
 now = datetime.now(tz)
 start_of_day = now.replace(hour=0, minute=0, second=0, microsecond=0)
-end_of_day = now.replace(hour=23, minute=59, second=59, microsecond=0)
+end_of_day = start_of_day + timedelta(days=7)
 
 weather = get_weather()
 
@@ -26,17 +29,25 @@ events = get_calendar_events(
     start_of_day=start_of_day,
     end_of_day=end_of_day
 )
+today_events = [e for e in events if e["start"].startswith(now.strftime("%Y-%m-%d"))] #only today
 
-brief = generate_brief(weather, events)
+macros = None
+if os.path.exists("macros.json"):
+    with open("macros.json") as f:
+        data = json.load(f)
+    if data["time"].startswith(now.strftime("%Y-%m-%d")):
+        macros = data
 
-frame = render_frame(weather, events, brief)
+brief = generate_brief(weather, today_events)
+
+frame = render_frame(weather, events, brief, macros)
 
 print("Weather:", weather["condition"], "with a temperature of", weather["temp"], "°C")
 print("Brief:", brief)
-if not events:
+if not today_events:
     print("No events today.")
 else:
-    for event in events:
+    for event in today_events:
         print(event["start"], "-", event["title"])
 
 
