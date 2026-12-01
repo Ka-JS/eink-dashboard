@@ -5,6 +5,9 @@ from parser import parse_event
 from calendar_api import create_calendar_event
 import os
 from dotenv import load_dotenv
+import json
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 load_dotenv()
 
@@ -21,8 +24,29 @@ client = discord.Client(intents=intents)
 async def on_ready():
     print(f"Logged in as {client.user}")
 
+def save_macros(text):
+    """Saves 'macros kcal protein carbs' to macros.json."""
+    parts = text.split()
+    if len(parts) != 4:
+        return  # empty message, nothing logged yet
+
+    tz = ZoneInfo(os.getenv("TIMEZONE") or "UTC")
+    data = {
+        "kcal": float(parts[1]),
+        "protein": float(parts[2]),
+        "carbs": float(parts[3]),
+        "time": datetime.now(tz).isoformat(),
+    }
+    with open("macros.json", "w") as f:
+        json.dump(data, f)
+    print("Saved macros:", data)
+
 @client.event
 async def on_message(message):
+    if message.channel.name == "health" and message.webhook_id:
+        save_macros(message.content)
+        return
+    
     if message.author.id != MY_ID:
         return
     
