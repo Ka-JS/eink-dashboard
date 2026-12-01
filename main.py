@@ -41,3 +41,9 @@ else:
 
 
 frame.save("test.png")
+
+try:
+    from display import show
+    show(frame)  #pi only
+except ImportError:
+    print("No display, saved test.png")
